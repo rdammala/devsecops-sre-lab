@@ -1,0 +1,40 @@
+name: ci
+on:
+  pull_request: {}
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write   # OIDC — no long-lived cloud credentials
+
+jobs:
+  build-test-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install deps & run tests
+        run: |
+          pip install -r app/requirements.txt
+          PYTHONPATH=app pytest -q
+
+      - name: Build image
+        run: docker build -t agreements:${{ github.sha }} -f docker/Dockerfile .
+
+      - name: Trivy scan (blocking on HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: "agreements:${{ github.sha }}"
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: "HIGH,CRITICAL"
+
+      - name: gitleaks (no committed secrets)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

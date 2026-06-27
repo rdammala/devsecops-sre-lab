@@ -1,0 +1,28 @@
+# SLO: 99% success on /agreements. Alert on FAST burn (page) vs SLOW burn (ticket).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: agreements-slo
+  namespace: monitoring
+  labels:
+    release: kps
+spec:
+  groups:
+    - name: agreements-slo
+      rules:
+        - alert: AgreementsHighErrorRateFast
+          expr: |
+            sum(rate(agreements_requests_total{code=~"5.."}[5m]))
+              / sum(rate(agreements_requests_total[5m])) > 0.02
+          for: 5m
+          labels:
+            severity: page
+          annotations:
+            summary: "Fast error-budget burn on /agreements"
+        - alert: AgreementsTargetAbsent
+          expr: absent(agreements_requests_total)
+          for: 10m
+          labels:
+            severity: page
+          annotations:
+            summary: "Prometheus is not scraping agreements (monitoring blind)"

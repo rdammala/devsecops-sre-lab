@@ -1,0 +1,23 @@
+// Declarative Jenkins pipeline — same stages as the Actions workflow.
+pipeline {
+  agent any
+  options { timestamps() }
+  stages {
+    stage('Test') {
+      steps { sh 'pip install -r app/requirements.txt && PYTHONPATH=app pytest -q' }
+    }
+    stage('Build') {
+      steps { sh 'docker build -t agreements:$GIT_COMMIT -f docker/Dockerfile .' }
+    }
+    stage('Scan') {
+      steps { sh 'trivy image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL agreements:$GIT_COMMIT' }
+    }
+    stage('Deploy') {
+      steps { sh 'helm upgrade --install agreements ./helm/agreements -n agreements' }
+    }
+  }
+  post {
+    failure { echo 'Pipeline failed — inspect the failing stage log (your alerting hook).' }
+    success { echo 'Build-once-deploy-many: the artifact that passed every gate is promoted.' }
+  }
+}

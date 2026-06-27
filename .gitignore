@@ -1,0 +1,18 @@
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+tfplan
+crash.log
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+# Secrets (never commit)
+*.env
+.env
+secrets.*
+# OS
+.DS_Store
+Thumbs.db

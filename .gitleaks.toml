@@ -1,0 +1,13 @@
+title = "gitleaks config (devsecops-sre-lab)"
+
+[extend]
+useDefault = true
+
+# Allow obvious lab placeholders so the demo doesn't self-trip.
+[allowlist]
+description = "lab placeholders"
+regexes = [
+  '''db_password="\$\(openssl rand''',
+  '''KEYCLOAK_ADMIN_PASSWORD=admin''',
+  '''VAULT_DEV_ROOT_TOKEN_ID=root''',
+]
